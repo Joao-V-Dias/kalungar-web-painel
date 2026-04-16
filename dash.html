@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Estatísticas - Kalungar</title>
+    
+    <!-- Importando as fontes usadas pelo sistema -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js para os gráficos intuitivos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Pegando o design system principal -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        /* Desfaz o display: grid do body para manter o layout da página independente por agora */
+        body { 
+            display: block; 
+            padding: var(--spacing-xl); 
+        }
+        
+        .dashboard-container { 
+            max-width: 1100px; 
+            margin: 0 auto; 
+        }
+        
+        /* Grid de Cards (Números de Destaque) */
+        .cards-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
+            gap: var(--spacing-md); 
+            margin-bottom: var(--spacing-xl); 
+        }
+        
+        .card { 
+            background: var(--color-surface); 
+            padding: var(--spacing-lg); 
+            border-radius: var(--radius-md); 
+            box-shadow: var(--shadow-sm); 
+            border: 1px solid var(--color-border);
+            border-top: 4px solid var(--color-primary);
+            text-align: center; 
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .card h3 { 
+            margin: 0 0 var(--spacing-sm) 0; 
+            font-size: 13px; 
+            color: var(--color-text-muted); 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+            font-weight: 600;
+        }
+        
+        .card .numero { 
+            font-size: 36px; 
+            font-weight: 700; 
+            color: var(--color-text-main); 
+            margin: 0; 
+            transition: opacity 0.3s;
+        }
+
+        /* Grid de Gráficos */
+        .graficos-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); 
+            gap: var(--spacing-md); 
+        }
+        
+        .grafico-box { 
+            background: var(--color-surface); 
+            padding: var(--spacing-lg); 
+            border-radius: var(--radius-md); 
+            box-shadow: var(--shadow-sm); 
+            border: 1px solid var(--color-border);
+        }
+        
+        .grafico-box h3 { 
+            margin: 0 0 var(--spacing-md) 0; 
+            color: var(--color-text-main); 
+            border-bottom: 1px solid var(--color-border); 
+            padding-bottom: var(--spacing-sm); 
+            font-size: 16px; 
+            font-weight: 600;
+        }
+        
+        /* Ajustes Mobile */
+        @media (max-width: 768px) {
+            body { padding: var(--spacing-md); }
+            .graficos-grid { grid-template-columns: 1fr; }
+            .page-header { flex-direction: column; align-items: flex-start; gap: var(--spacing-md); }
+        }
+        
+        /* Modificações exclusivas para o Relatório Estruturado (Impressão/PDF) */
+        @media print {
+            @page { size: A4 portrait; margin: 1.5cm; }
+            body { background: #fff !important; padding: 0 !important; margin: 0; }
+            .dashboard-container { max-width: 100%; margin: 0; }
+            
+            .filters-section, .btn-primary, .page-title p { display: none !important; }
+            
+            #print-header { display: block !important; margin-bottom: 20px; }
+            .page-header { margin-bottom: 5px !important; }
+            .page-title h1 { border-bottom: 2px solid #ddd; padding-bottom: 10px; margin-bottom: 15px; font-size: 18px; }
+            
+            .cards-grid { 
+                display: grid !important; 
+                grid-template-columns: repeat(4, 1fr) !important; 
+                gap: 15px !important; 
+                margin-bottom: 25px !important; 
+            }
+            .card { 
+                border: 1px solid #ddd !important; 
+                box-shadow: none !important; 
+                break-inside: avoid; 
+                page-break-inside: avoid; 
+                padding: 10px !important; 
+            }
+            
+            .graficos-grid { 
+                display: grid !important; 
+                grid-template-columns: 1fr 1fr !important;
+                gap: 20px !important; 
+            }
+            .grafico-box { 
+                width: 100% !important; 
+                box-shadow: none !important; 
+                border: 1px solid #ddd !important; 
+                margin: 0 !important;
+                padding: 15px !important; 
+                break-inside: avoid; 
+                page-break-inside: avoid; 
+                height: 320px !important; 
+            }
+            .grafico-box h3 { font-size: 14px !important; margin-bottom: 10px !important; padding-bottom: 5px !important; border-bottom: 1px solid #eee; }
+            .grafico-box > div { height: 240px !important; } 
+        }
+    </style>
+</head>
+<body>
+
+    <main class="dashboard-container">
+        <!-- HEADER Oculto que só aparece na hora de gerar relatório -->
+        <div id="print-header" style="display: none;">
+            <h1 style="border-bottom: 2px solid var(--color-primary); color: var(--color-primary); padding-bottom: 10px; margin-bottom: 20px;">KALUNGAR - Relatório Estatístico</h1>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; color: var(--color-text-main);">
+                <div>
+                    <p style="margin-bottom: 5px;"><strong>Paciente / Busca:</strong> <span id="print-paciente">Geral</span></p>
+                    <p style="margin-bottom: 5px;"><strong>Área:</strong> <span id="print-area">Geral</span></p>
+                </div>
+                <div style="text-align: right;">
+                    <p style="margin-bottom: 5px;"><strong>Risco:</strong> <span id="print-risco">Geral</span></p>
+                    <p style="margin-bottom: 5px;"><strong>Mês/Período:</strong> <span id="print-periodo">Todos</span></p>
+                    <p style="margin-bottom: 5px;"><strong>Emitido em:</strong> <span id="print-data"></span></p>
+                </div>
+            </div>
+        </div>
+
+        <header class="page-header" style="padding: 0; margin-bottom: var(--spacing-lg);">
+            <div class="page-title">
+                <h1>Estatísticas de Atendimento</h1>
+                <p>Visão geral e indicadores principais</p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="gerarRelatorioEstruturado()">Gerar Relatório (PDF)</button>
+        </header>
+
+        <!-- Filtros do Dashboard -->
+        <section class="filters-section" style="padding: 0; margin-bottom: var(--spacing-xl); flex-wrap: wrap;">
+            
+            <div class="input-group search-input">
+                <label class="input-label" for="paciente">Paciente (Busca)</label>
+                <input type="text" id="paciente" class="input-field filter-trigger" placeholder="Buscar por Nome ou CPF..." style="width: 250px;" list="lista-pacientes" autocomplete="off">
+                <datalist id="lista-pacientes">
+                    <option value="Ana Beatriz Costa"></option>
+                    <option value="Ana Julia Mendes"></option>
+                    <option value="Carla Souza"></option>
+                    <option value="Joana Silva Mendes"></option>
+                    <option value="Maria Alice Ferreira"></option>
+                    <option value="Juliana Azevedo"></option>
+                    <option value="Rosângela Santana"></option>
+                    <option value="Silvia Mendes"></option>
+                </datalist>
+            </div>
+
+            <div class="input-group">
+                <label class="input-label" for="area">Área de Suporte</label>
+                <select id="area" class="input-field filter-trigger" style="width: 180px;">
+                    <option value="todas">Todas as Áreas</option>
+                    <option value="psicologia">Apoio Psicológico</option>
+                    <option value="juridica">Apoio Jurídico</option>
+                    <option value="assistencia">Assistência Social</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label class="input-label" for="risco">Nível de Risco</label>
+                <select id="risco" class="input-field filter-trigger" style="width: 150px;">
+                    <option value="todos">Todos</option>
+                    <option value="alto">Risco Alto</option>
+                    <option value="medio">Risco Médio</option>
+                    <option value="baixo">Risco Baixo</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label class="input-label" for="periodo">Período</label>
+                <select id="periodo" class="input-field filter-trigger" style="width: 150px;">
+                    <option value="mes_atual">Mês Atual</option>
+                    <option value="trimestre">Último Trimestre</option>
+                    <option value="ano_atual">Ano Atual</option>
+                    <option value="todos">Todo o Período</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="cards-grid">
+            <article class="card">
+                <h3>Total de Casos Ativos</h3>
+                <p class="numero" id="val-ativos">142</p>
+            </article>
+            <article class="card">
+                <h3>Novos Acolhimentos</h3>
+                <p class="numero" id="val-novos">28</p>
+            </article>
+            <article class="card">
+                <h3>Medidas Protetivas Ativas</h3>
+                <p class="numero" id="val-medidas">57</p>
+            </article>
+            <article class="card">
+                <h3>Casos Encerrados</h3>
+                <p class="numero" id="val-encerrados">315</p>
+            </article>
+        </section>
+
+        <section class="graficos-grid">
+            
+            <article class="grafico-box">
+                <h3>Tipos de Violência Mais Relatados</h3>
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="chartViolencia"></canvas>
+                </div>
+            </article>
+
+            <article class="grafico-box">
+                <h3>Faixa Etária das Mulheres Atendidas</h3>
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="chartIdade"></canvas>
+                </div>
+            </article>
+
+            <article class="grafico-box">
+                <h3>Origem dos Encaminhamentos</h3>
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="chartOrigem"></canvas>
+                </div>
+            </article>
+            
+            <article class="grafico-box">
+                <h3>Volume de Atendimentos</h3>
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="chartTempo"></canvas>
+                </div>
+            </article>
+
+        </section>
+
+    </main>
+
+    <!-- Script para renderizar gráficos e aplicar os filtros por paciente/área/risco -->
+    <script>
+        // --- Dados Mock Para Simulação dos Diferentes Filtros ---
+        const stateDefault = {
+            cards: { ativos: 142, novos: 28, medidas: 57, encerrados: 315 },
+            violencia: [45, 25, 20, 10], // Física, Psicológica, Patrimonial, Sexual
+            idade: [15, 40, 25, 10, 10], // 18-25, 26-35, 36-45, 46-55, 56+
+            origem: [50, 30, 15, 5], // Demanda Espontânea, Delegacia, CRAS, Outros
+            tempo: [65, 59, 80, 81, 56, 55, 40] // Jan - Jul
+        };
+
+        const stateAreaJuridica = {
+            cards: { ativos: 80, novos: 15, medidas: 50, encerrados: 120 },
+            violencia: [30, 15, 45, 10], 
+            idade: [5, 20, 15, 30, 10],
+            origem: [10, 60, 20, 10],
+            tempo: [40, 45, 60, 50, 48, 52, 30]
+        };
+
+        const stateRiscoAlto = {
+            cards: { ativos: 42, novos: 12, medidas: 38, encerrados: 15 },
+            violencia: [70, 5, 15, 10], 
+            idade: [25, 35, 10, 10, 5],
+            origem: [10, 80, 5, 5],
+            tempo: [10, 15, 25, 40, 35, 38, 42]
+        };
+
+        const statePacienteAna = {
+            // Visualizando o perfil de uma paciente específica
+            cards: { ativos: 1, novos: 0, medidas: 1, encerrados: 0 },
+            violencia: [100, 0, 0, 0], // Ex: Física predominante
+            idade: [0, 100, 0, 0, 0],  // Ex: Faixa 26-35 anos
+            origem: [0, 100, 0, 0],    // Ex: Veio de Delegacia
+            tempo: [0, 0, 1, 2, 1, 0, 2] // Evolução dos atendimentos dela
+        };
+
+        const statePacienteCarla = {
+            cards: { ativos: 0, novos: 0, medidas: 0, encerrados: 1 },
+            violencia: [0, 100, 0, 0], // Ex: Psicológica
+            idade: [0, 0, 100, 0, 0],  // Ex: Faixa 36-45
+            origem: [100, 0, 0, 0],    // Ex: Demanda Espontânea
+            tempo: [1, 1, 0, 0, 0, 0, 0] // Evolução
+        };
+
+        const statePacienteGenerica = {
+            cards: { ativos: 1, novos: 0, medidas: 0, encerrados: 0 },
+            violencia: [0, 100, 0, 0], // Psicológica
+            idade: [0, 0, 100, 0, 0],  // Faixa Media
+            origem: [0, 0, 100, 0],    // CRAS
+            tempo: [0, 0, 0, 1, 0, 0, 0] // Evolução
+        };
+
+        // Lógica de mapeamento para o mock funcionar bonitinho
+        function getStateBasedOnFilters() {
+            const paciente = document.getElementById('paciente').value.trim().toLowerCase();
+            const area = document.getElementById('area').value;
+            const risco = document.getElementById('risco').value;
+
+            // Prioriza o filtro de paciente se houver texto
+            if (paciente !== '') {
+                if (paciente.includes('ana')) return statePacienteAna;
+                if (paciente.includes('carla')) return statePacienteCarla;
+                if (paciente.includes('joana')) return stateRiscoAlto; // Reaproveitando mock para interface
+                
+                // Se o usuário buscar qualquer outro nome/cpf longo, exibe os atributos dessa "paciente generica"
+                if (paciente.length >= 2) return statePacienteGenerica;
+            }
+
+            // Filtro de risco
+            if (risco === 'alto') return stateRiscoAlto;
+
+            // Filtro de área
+            if (area === 'juridica') return stateAreaJuridica;
+
+            // Fallback (se a busca estiver vazia, retorna visão geral)
+            return stateDefault;
+        }
+
+        // Instâncias Globais dos gráficos
+        let chartV, chartI, chartO, chartT;
+
+        // Configuração de cores (usadas no CSS principal)
+        const colors = ['#185FA5', '#0284C7', '#9333EA', '#EA580C', '#16A34A'];
+
+        function initCharts() {
+            // Configuração padrão da fonte para acompanhamento em todos os labels e axes do Chart.js
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#6B7280'; // var(--color-text-muted)
+
+            const data = stateDefault;
+
+            const ctxV = document.getElementById('chartViolencia').getContext('2d');
+            chartV = new Chart(ctxV, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Física', 'Psicológica', 'Patrimonial', 'Sexual'],
+                    datasets: [{ data: data.violencia, backgroundColor: colors, borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } }, cutout: '70%' }
+            });
+
+            const ctxI = document.getElementById('chartIdade').getContext('2d');
+            chartI = new Chart(ctxI, {
+                type: 'bar',
+                data: {
+                    labels: ['18-25', '26-35', '36-45', '46-55', '56+'],
+                    datasets: [{ label: 'Mulheres', data: data.idade, backgroundColor: '#185FA5', borderRadius: 4 }]
+                },
+                options: { 
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: { x: { grid: { color: '#E0DED8' } }, y: { grid: { display: false } } }
+                }
+            });
+
+            const ctxO = document.getElementById('chartOrigem').getContext('2d');
+            chartO = new Chart(ctxO, {
+                type: 'bar',
+                data: {
+                    labels: ['Espontânea', 'Delegacia', 'CRAS', 'Outros'],
+                    datasets: [{ label: 'Qtd', data: data.origem, backgroundColor: '#0284C7', borderRadius: 4 }]
+                },
+                options: { 
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { grid: { color: '#E0DED8' }, beginAtZero: true }, x: { grid: { display: false } } }
+                }
+            });
+
+            const ctxT = document.getElementById('chartTempo').getContext('2d');
+            chartT = new Chart(ctxT, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul'],
+                    datasets: [{
+                        label: 'Atendimentos', data: data.tempo,
+                        borderColor: '#9333EA', backgroundColor: 'rgba(147, 51, 234, 0.1)',
+                        tension: 0.4, fill: true, pointBackgroundColor: '#9333EA'
+                    }]
+                },
+                options: { 
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { grid: { color: '#E0DED8' }, beginAtZero: true }, x: { grid: { display: false } } }
+                }
+            });
+        }
+
+        // Função para atualizar os dados de acordo com os filtros selecionados
+        function updateDashboard() {
+            const data = getStateBasedOnFilters();
+
+            // Animando levemente os números (efeito visual de loading)
+            const elements = ['val-ativos', 'val-novos', 'val-medidas', 'val-encerrados'];
+            elements.forEach(id => document.getElementById(id).style.opacity = '0.3');
+            
+            setTimeout(() => {
+                document.getElementById('val-ativos').innerText = data.cards.ativos;
+                document.getElementById('val-novos').innerText = data.cards.novos;
+                document.getElementById('val-medidas').innerText = data.cards.medidas;
+                document.getElementById('val-encerrados').innerText = data.cards.encerrados;
+                
+                elements.forEach(id => document.getElementById(id).style.opacity = '1');
+            }, 300);
+
+            // Atualizando Gráficos
+            chartV.data.datasets[0].data = data.violencia;
+            chartV.update();
+
+            chartI.data.datasets[0].data = data.idade;
+            chartI.update();
+
+            chartO.data.datasets[0].data = data.origem;
+            chartO.update();
+
+            chartT.data.datasets[0].data = data.tempo;
+            chartT.update();
+        }
+
+        // Event listeners para todos os filtros dispararem atualização de tela
+        document.querySelectorAll('.filter-trigger').forEach(el => {
+            el.addEventListener('input', updateDashboard);
+            el.addEventListener('change', updateDashboard);
+        });
+
+        // Função responsável por preencher o cabeçalho do relatório e solicitar a impressão
+        function gerarRelatorioEstruturado() {
+            const pac = document.getElementById('paciente').value.trim();
+            document.getElementById('print-paciente').innerText = pac ? pac : 'Visão Geral (Todas as Pacientes)';
+            
+            const areaSel = document.getElementById('area');
+            document.getElementById('print-area').innerText = areaSel.options[areaSel.selectedIndex].text;
+
+            const riscoSel = document.getElementById('risco');
+            document.getElementById('print-risco').innerText = riscoSel.options[riscoSel.selectedIndex].text;
+
+            const perSel = document.getElementById('periodo');
+            document.getElementById('print-periodo').innerText = perSel.options[perSel.selectedIndex].text;
+
+            const dataAtual = new Date();
+            document.getElementById('print-data').innerText = dataAtual.toLocaleDateString('pt-BR') + ' às ' + dataAtual.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+
+            window.print();
+        }
+
+        // Inicializa ao carregar a página
+        window.onload = initCharts;
+    </script>
+</body>
+</html>

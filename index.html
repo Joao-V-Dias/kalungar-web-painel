@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalungar - Gestão de Voluntários</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body style="display: block; padding: var(--spacing-lg);">
+
+  <!-- Área Principal (Layout injetado pela outra equipe) -->
+  <main class="main-content" style="background: none;">
+    
+    <!-- Cabeçalho da Seção -->
+    <section class="page-header">
+      <div class="page-title">
+        <h1>Voluntários</h1>
+        <p>Gerencie os voluntários cadastrados no sistema</p>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('modal-cadastro')">
+        Novo voluntário +
+      </button>
+    </section>
+
+    <!-- Filtros -->
+    <section class="filters-section">
+      <div class="input-group search-input">
+        <label class="input-label" for="search">Busca</label>
+        <input type="text" id="search" class="input-field" placeholder="Buscar por Nome ou CPF...">
+      </div>
+      <div class="input-group">
+        <label class="input-label" for="filter-area">Área de atuação</label>
+        <select id="filter-area" class="input-field">
+          <option>Todas</option>
+          <option>Jurídica</option>
+          <option>Psicologia</option>
+          <option>Assistência Social</option>
+          <option>Saúde</option>
+          <option>Educação</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label class="input-label" for="filter-status">Status</label>
+        <select id="filter-status" class="input-field">
+          <option>Todos</option>
+          <option>Ativo</option>
+          <option>Inativo</option>
+        </select>
+      </div>
+      <div class="input-group" style="justify-content: flex-end; padding-bottom: 8px;">
+        <button class="btn btn-link" style="height: 24px; font-size: 13px;">Limpar filtros</button>
+      </div>
+    </section>
+
+    <!-- Tabela de Voluntários -->
+    <section class="table-card">
+      <table id="voluntarios-table">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>Área de Atuação</th>
+            <th>Disponibilidade</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Linhas injetadas via JS -->
+        </tbody>
+      </table>
+      <div class="table-footer">
+        <span>Exibindo 1–8 de 34 voluntários</span>
+        <div class="pagination">
+          <button class="page-btn">←</button>
+          <button class="page-btn active">1</button>
+          <button class="page-btn">2</button>
+          <button class="page-btn">3</button>
+          <button class="page-btn">...</button>
+          <button class="page-btn">→</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal 1: Cadastro / Edição -->
+  <div class="modal-overlay" id="modal-cadastro">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-cadastro-title">Novo voluntário</h2>
+        <button class="close-btn" onclick="closeModal('modal-cadastro')">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-cadastro" class="form-grid">
+          
+          <div class="form-group col-span-2">
+            <label class="input-label" for="nome">Nome completo *</label>
+            <input type="text" id="nome" class="input-field" placeholder="Ex: Maria Alice Ferreira" required>
+          </div>
+
+          <div class="form-group">
+            <label class="input-label" for="cpf">CPF</label>
+            <input type="text" id="cpf" class="input-field" placeholder="000.000.000-00">
+          </div>
+
+          <div class="form-group">
+            <label class="input-label" for="nascimento">Data de nascimento</label>
+            <input type="date" id="nascimento" class="input-field">
+          </div>
+
+          <div class="form-group">
+            <label class="input-label" for="email">E-mail</label>
+            <input type="email" id="email" class="input-field" placeholder="email@exemplo.com">
+          </div>
+
+          <div class="form-group">
+            <label class="input-label" for="telefone">Telefone / WhatsApp</label>
+            <input type="text" id="telefone" class="input-field" placeholder="(00) 00000-0000">
+          </div>
+
+          <div class="form-group">
+            <label class="input-label" for="area-select">Área de atuação</label>
+            <select id="area-select" class="input-field">
+              <option value="Jurídica">Jurídica</option>
+              <option value="Psicologia">Psicologia</option>
+              <option value="Assistência Social">Assistência Social</option>
+              <option value="Saúde">Saúde</option>
+              <option value="Educação">Educação</option>
+              <option value="Outra">Outra</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="input-label" for="formacao">Formação / Profissão</label>
+            <input type="text" id="formacao" class="input-field" placeholder="Ex: Advogada">
+          </div>
+
+          <div class="form-group col-span-2">
+            <label class="input-label" for="status-toggle">Status</label>
+            <select id="status-toggle" class="input-field">
+              <option value="Ativo">Ativo</option>
+              <option value="Inativo">Inativo</option>
+            </select>
+          </div>
+
+          <div class="form-group col-span-2">
+            <label class="input-label" for="obs">Observações</label>
+            <textarea id="obs" class="input-field" rows="3" placeholder="Informações adicionais..."></textarea>
+          </div>
+
+          <!-- Disponibilidade -->
+          <div class="col-span-2">
+            <h3 class="form-section-title">Disponibilidade de horário</h3>
+            <p style="font-size: 13px; color: var(--color-text-muted); margin-bottom: 16px;">Esta disponibilidade será usada no módulo de Agendamento</p>
+            
+            <div class="form-group" style="margin-bottom: 16px;">
+              <label class="input-label">Dias disponíveis</label>
+              <div class="checkbox-group">
+                <label class="checkbox-label"><input type="checkbox" name="dias" value="Seg"> Seg</label>
+                <label class="checkbox-label"><input type="checkbox" name="dias" value="Ter"> Ter</label>
+                <label class="checkbox-label"><input type="checkbox" name="dias" value="Qua"> Qua</label>
+                <label class="checkbox-label"><input type="checkbox" name="dias" value="Qui"> Qui</label>
+                <label class="checkbox-label"><input type="checkbox" name="dias" value="Sex"> Sex</label>
+                <label class="checkbox-label"><input type="checkbox" name="dias" value="Sáb"> Sáb</label>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="input-label" for="hora-inicio">Horário de início</label>
+                <input type="time" id="hora-inicio" class="input-field">
+              </div>
+              <div class="form-group">
+                <label class="input-label" for="hora-fim">Horário de fim</label>
+                <input type="time" id="hora-fim" class="input-field">
+              </div>
+            </div>
+          </div>
+
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-cadastro')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveVoluntario()">Salvar voluntário</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Confirmação de Exclusão -->
+  <div class="modal-overlay" id="modal-delete">
+    <div class="modal-content sm">
+      <div class="modal-body center-text" style="padding-top: 32px;">
+        <div class="modal-alert-icon">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="24" height="24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        </div>
+        <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Excluir voluntário?</h2>
+        <p style="font-size: 14px; color: var(--color-text-muted);">Essa ação não pode ser desfeita. O voluntário <strong id="delete-name" style="color: var(--color-text-main);">[Nome]</strong> será removido do sistema permanentemente.</p>
+      </div>
+      <div class="modal-footer" style="justify-content: center; border-top: none; padding-top: 0; padding-bottom: 32px;">
+        <button class="btn btn-secondary" onclick="closeModal('modal-delete')">Cancelar</button>
+        <button class="btn btn-danger-solid" onclick="confirmDelete()">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer 3: Perfil do Voluntário -->
+  <div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="drawer-profile">
+    <button class="drawer-close" onclick="closeDrawer()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="24" height="24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+    </button>
+    <div class="drawer-header">
+      <div class="profile-header">
+        <div class="avatar lg" id="profile-avatar">MA</div>
+        <h2 class="profile-name" id="profile-name">Maria Alice</h2>
+        <div class="profile-badges" id="profile-badges">
+          <span class="badge badge-juridica">Jurídica</span>
+          <span class="badge badge-active">Ativo</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="drawer-body">
+      <!-- Seção 1 -->
+      <div class="profile-section">
+        <h3 class="profile-section-title">Dados Pessoais</h3>
+        <div class="profile-data-grid">
+          <div class="data-item">
+            <span class="data-label">CPF</span>
+            <span class="data-value" id="profile-cpf">000.000.000-00</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Data de Nascimento</span>
+            <span class="data-value" id="profile-nascimento">12/05/1990</span>
+          </div>
+          <div class="data-item" style="grid-column: span 2;">
+            <span class="data-label">E-mail</span>
+            <span class="data-value" id="profile-email">email@exemplo.com</span>
+          </div>
+          <div class="data-item" style="grid-column: span 2;">
+            <span class="data-label">Telefone</span>
+            <span class="data-value" id="profile-telefone">(11) 98888-7777</span>
+          </div>
+        </div>
+      </div>
+
+      <hr style="border: none; border-top: 1px solid var(--color-border);">
+
+      <!-- Seção 2 -->
+      <div class="profile-section">
+        <h3 class="profile-section-title">Profissional</h3>
+        <div class="profile-data-grid">
+          <div class="data-item">
+            <span class="data-label">Área</span>
+            <span class="data-value" id="profile-area">Jurídica</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Formação</span>
+            <span class="data-value" id="profile-formacao">Direito</span>
+          </div>
+          <div class="data-item" style="grid-column: span 2;">
+            <span class="data-label">Observações</span>
+            <span class="data-value" id="profile-obs" style="font-weight: 400;">Experiência em direito de família.</span>
+          </div>
+        </div>
+      </div>
+
+      <hr style="border: none; border-top: 1px solid var(--color-border);">
+
+      <!-- Seção 3 -->
+      <div class="profile-section">
+        <h3 class="profile-section-title">Disponibilidade</h3>
+        <div class="profile-data-grid">
+          <div class="data-item" style="grid-column: span 2;">
+            <span class="data-label">Dias da semana</span>
+            <div class="availability-pills" id="profile-dias">
+              <span class="pill">Seg</span>
+              <span class="pill">Qua</span>
+            </div>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Horário de Início</span>
+            <span class="data-value" id="profile-hora-inicio">08:00</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Horário de Fim</span>
+            <span class="data-value" id="profile-hora-fim">12:00</span>
+          </div>
+        </div>
+      </div>
+      
+      <hr style="border: none; border-top: 1px solid var(--color-border);">
+
+      <!-- Seção 4 -->
+      <div class="profile-section">
+        <h3 class="profile-section-title">Histórico</h3>
+        <div class="profile-data-grid">
+          <div class="data-item">
+            <span class="data-label">Data de cadastro</span>
+            <span class="data-value">01/02/2026</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">Último agendamento</span>
+            <span class="data-value">Hoje</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button class="btn btn-secondary" onclick="exportData()">Exportar PDF</button>
+      <div style="flex: 1;"></div>
+      <button class="btn btn-danger" onclick="openDeleteModal()">Excluir</button>
+      <button class="btn btn-primary" onclick="editCurrentProfile()">Editar</button>
+    </div>
+  </aside>
+
+  <script src="script.js"></script>
+</body>
+</html>
